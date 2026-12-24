@@ -101,23 +101,46 @@ ______________________________________________________________________
 
 ## Quickstart
 
-**Instant run — no install needed:**
+**Install this copy** (Python 3.10 or newer). The `killpy` package on PyPI is the original, without the changes listed in [CHANGELOG.md](CHANGELOG.md):
 
 ```bash
-pipx run killpy
+pipx install git+https://github.com/peaceezen0519/killpy@1.4.0
 # or
-uvx killpy
+uv tool install git+https://github.com/peaceezen0519/killpy@1.4.0
 ```
 
-**Install permanently:**
+**Example.** Two projects, one in Python and one in JavaScript:
 
-```bash
-pip install killpy
-# or
-pipx install killpy
-# or
-uv tool install killpy
+```text
+projects/
+├── shop/   pyproject.toml, .venv/, dist/
+└── web/    package.json, dist/
 ```
+
+First look, then delete:
+
+```console
+$ cd projects
+$ killpy delete --type venv --type artifacts --dry-run
+
+Found 2 environment(s) — 2.91 MB total
+
+  [dry-run] .venv  /home/me/projects/shop/.venv  2.86 MB  /home/me/projects/shop/.venv
+  [dry-run] artifacts  /home/me/projects/shop/dist  50.78 KB  /home/me/projects/shop/dist
+
+Dry run — nothing deleted.
+
+$ killpy delete --type artifacts --yes
+
+Found 1 environment(s) — 50.78 KB total
+
+  artifacts  /home/me/projects/shop/dist  50.78 KB  /home/me/projects/shop/dist
+  ✓ Deleted /home/me/projects/shop/dist (50.78 KB)
+
+Done. Freed 50.78 KB
+```
+
+`web/dist` stays: it belongs to the JavaScript project.
 
 **Scan current directory:**
 
