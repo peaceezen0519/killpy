@@ -116,6 +116,28 @@ class TestCondaDetector:
             envs = CondaDetector().detect(tmp_path)
         assert envs == []
 
+    def test_base_is_never_offered(self, tmp_path: Path) -> None:
+        base = tmp_path / "miniconda3"
+        named = base / "envs" / "ml"
+        prefix_only = tmp_path / "project" / "base"
+        for path in (named, prefix_only):
+            path.mkdir(parents=True)
+        output = self._conda_output(
+            [
+                f"base                 {base}",
+                f"ml                *  {tmp_path / 'other'}",
+                f"ml                   {named}",
+                f"                     {prefix_only}",
+            ]
+        )
+        with (
+            patch("shutil.which", return_value="/usr/bin/conda"),
+            patch("subprocess.run") as mock_run,
+        ):
+            mock_run.return_value = MagicMock(stdout=output, returncode=0)
+            envs = CondaDetector().detect(tmp_path)
+        assert [e.path for e in envs] == [named, prefix_only]
+
     def test_env_managed_by_conda(self, tmp_path: Path) -> None:
         env_path = tmp_path / "myenv"
         env_path.mkdir()

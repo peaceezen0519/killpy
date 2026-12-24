@@ -92,7 +92,7 @@ class Cleaner:
 
         try:
             if env.managed_by == "conda":
-                self._remove_conda(env.name)
+                self._remove_conda(env.path)
             elif env.managed_by == "pipx":
                 self._remove_pipx(env.name)
             elif env.managed_by == "uv":
@@ -183,18 +183,20 @@ class Cleaner:
         return True
 
     @staticmethod
-    def _remove_conda(env_name: str) -> None:
+    def _remove_conda(env_path: Path) -> None:
         if shutil.which("conda") is None:
             raise CleanerError("conda not found on PATH")
         result = subprocess.run(
-            ["conda", "env", "remove", "--name", env_name, "--yes"],
+            # By path, not by name: environments made with ``--prefix`` have no
+            # name, and another environment may use the same one.
+            ["conda", "env", "remove", "--prefix", str(env_path), "--yes"],
             check=False,
             capture_output=True,
             text=True,
         )
         if result.returncode != 0:
             raise CleanerError(
-                f"conda env remove failed for '{env_name}': {result.stderr.strip()}"
+                f"conda env remove failed for '{env_path}': {result.stderr.strip()}"
             )
 
     @staticmethod

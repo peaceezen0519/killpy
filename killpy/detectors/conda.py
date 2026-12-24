@@ -82,6 +82,9 @@ class CondaDetector(AbstractDetector):
                 logger.debug("Skipping malformed conda row: %r", line)
                 continue
             env_name, env_path, is_active = parsed
+            # ``base`` is conda itself: conda refuses to remove it.
+            if line.split()[0] == "base":
+                continue
             # Never offer the currently-active environment for deletion.
             if is_active:
                 continue
