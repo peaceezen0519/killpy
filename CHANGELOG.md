@@ -1,3 +1,17 @@
+## 1.4.0 (2026-12-24)
+
+### Feat
+
+- accept every type that `killpy list` prints in `--type`, and report unknown types
+
+### Fix
+
+- **artifacts**: only offer `build` and `dist` folders made by a Python project, never files that git tracks
+- **conda**: remove the chosen environment by path, not another one with the same name, and never offer `base`
+- protect every global pyenv version and the Python installation that runs killpy
+- refuse impossible numbers of days in `--older-than`
+- show folder names with square brackets instead of dropping them or stopping with an error
+
 ## 1.3.1 (2026-09-27)
 
 ### Fix
