@@ -9,7 +9,14 @@ import click
 from rich.console import Console
 from rich.table import Table
 
-from killpy.commands._utils import SIZE, filter_envs, sort_envs
+from killpy.commands._utils import (
+    DAYS,
+    ENV_TYPE,
+    SIZE,
+    detector_names,
+    filter_envs,
+    sort_envs,
+)
 from killpy.files import format_size
 from killpy.models import Environment
 from killpy.scanner import Scanner
@@ -93,6 +100,7 @@ def _print_table(envs: list, console: Console) -> None:
 @click.option(
     "--type",
     "types",
+    type=ENV_TYPE,
     multiple=True,
     metavar="TYPE",
     help=(
@@ -102,7 +110,7 @@ def _print_table(envs: list, console: Console) -> None:
 )
 @click.option(
     "--older-than",
-    type=int,
+    type=DAYS,
     default=None,
     metavar="DAYS",
     help="Only show environments not modified in the last N days.",
@@ -163,7 +171,7 @@ def list_cmd(  # noqa: PLR0913 — click commands grow one parameter per option
     quiet: bool,
 ) -> None:
     """List all detected Python environments under PATH."""
-    scanner = Scanner(types=set(types) if types else None)
+    scanner = Scanner(types=detector_names(types))
     stderr_console = Console(stderr=True)
 
     if as_json_stream:

@@ -9,7 +9,14 @@ import click
 from rich.console import Console
 
 from killpy.cleaner import Cleaner, CleanerError
-from killpy.commands._utils import SIZE, filter_envs, partition_in_use
+from killpy.commands._utils import (
+    DAYS,
+    ENV_TYPE,
+    SIZE,
+    detector_names,
+    filter_envs,
+    partition_in_use,
+)
 from killpy.files import format_size
 from killpy.hints import maybe_star_hint
 from killpy.intelligence.tracker import UsageTracker
@@ -26,6 +33,7 @@ from killpy.scanner import Scanner
 @click.option(
     "--type",
     "types",
+    type=ENV_TYPE,
     multiple=True,
     metavar="TYPE",
     help=(
@@ -35,7 +43,7 @@ from killpy.scanner import Scanner
 )
 @click.option(
     "--older-than",
-    type=int,
+    type=DAYS,
     default=None,
     metavar="DAYS",
     help="Only delete environments not modified in the last N days.",
@@ -84,7 +92,7 @@ def delete_cmd(  # noqa: PLR0913
     """
     console = Console()
 
-    scanner = Scanner(types=set(types) if types else None)
+    scanner = Scanner(types=detector_names(types))
     envs = scanner.scan(path)
     envs = filter_envs(envs, types or None, older_than, min_size)
     envs = partition_in_use(envs, force, console)
