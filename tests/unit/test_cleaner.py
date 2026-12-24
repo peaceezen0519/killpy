@@ -128,8 +128,32 @@ class TestCleanerConda:
         assert freed == env.size_bytes
         mock_run.assert_called_once()
         args = mock_run.call_args[0][0]
-        assert "conda" in args
-        assert "myenv" in args
+        assert args == [
+            "conda",
+            "env",
+            "remove",
+            "--prefix",
+            str(env.path),
+            "--yes",
+        ]
+
+    def test_removes_the_environment_that_was_chosen(self, tmp_path: Path) -> None:
+        # Two environments called "ml": one by name, one made with --prefix.
+        envs = [
+            _env(path=tmp_path / "miniconda" / "envs" / "ml", name="ml"),
+            _env(path=tmp_path / "project" / "ml", name="ml"),
+        ]
+        for env in envs:
+            env.managed_by = "conda"
+        with (
+            patch("shutil.which", return_value="/usr/bin/conda"),
+            patch("subprocess.run") as mock_run,
+        ):
+            mock_run.return_value = MagicMock(returncode=0)
+            Cleaner().delete(envs[1])
+        args = mock_run.call_args[0][0]
+        assert str(envs[1].path) in args
+        assert "ml" not in args
 
     def test_raises_when_conda_not_found(self) -> None:
         env = _env(name="myenv", managed_by="conda")
