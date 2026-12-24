@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from killpy.detectors.base import AbstractDetector
 from killpy.models import Environment
 from killpy.scanner import Scanner
@@ -291,11 +293,13 @@ class TestScannerAsync:
 
 
 class TestMarkSystemCriticalPyenv:
-    def _scan_pyenv_env(self, tmp_path: Path, version_dir_name: str) -> Environment:
+    def _scan_pyenv_env(
+        self, tmp_path: Path, version_dir_name: str, global_version: str = "3.12.1\n"
+    ) -> Environment:
         """Run a scan with PYENV_ROOT pointing at a fake root."""
         pyenv_root = tmp_path / "pyenv"
         pyenv_root.mkdir()
-        (pyenv_root / "version").write_text("3.12.1\n")
+        (pyenv_root / "version").write_text(global_version)
         env_path = tmp_path / "versions" / version_dir_name
         env_path.mkdir(parents=True)
         env = _make_env(env_path, "pyenv")
@@ -314,3 +318,42 @@ class TestMarkSystemCriticalPyenv:
         """Regression: endswith() also matched e.g. "my-3.12.1"."""
         result = self._scan_pyenv_env(tmp_path, "my-3.12.1")
         assert result.is_system_critical is False
+
+    @pytest.mark.parametrize("version", ["3.12.1", "3.11.4"])
+    def test_every_global_version_is_critical(
+        self, tmp_path: Path, version: str
+    ) -> None:
+        """`pyenv global 3.12.1 3.11.4` writes one version per line."""
+        result = self._scan_pyenv_env(tmp_path, version, "3.12.1\n3.11.4\n")
+        assert result.is_system_critical is True
+
+    def test_other_versions_are_not_critical(self, tmp_path: Path) -> None:
+        result = self._scan_pyenv_env(tmp_path, "3.11", "3.12.1\n3.11.4\n")
+        assert result.is_system_critical is False
+
+
+class TestMarkSystemCriticalRunningPython:
+    """The Python that runs killpy must not be deleted under its feet."""
+
+    def _is_critical(self, env_path: Path, prefix: Path, base_prefix: Path) -> bool:
+        env = _make_env(env_path, "uv")
+        with (
+            patch("killpy.scanner.sys.prefix", str(prefix)),
+            patch("killpy.scanner.sys.base_prefix", str(base_prefix)),
+        ):
+            Scanner._mark_system_critical(env)
+        return env.is_system_critical
+
+    def test_python_behind_the_running_venv(self, tmp_path: Path) -> None:
+        python = tmp_path / "versions" / "3.12.1"
+        assert self._is_critical(python, tmp_path / "killpy" / ".venv", python)
+
+    def test_macos_framework_build(self, tmp_path: Path) -> None:
+        python = tmp_path / "versions" / "3.12.1"
+        inside = python / "Python.framework" / "Versions" / "3.12"
+        assert self._is_critical(python, tmp_path / "killpy" / ".venv", inside)
+
+    def test_other_pythons_can_be_deleted(self, tmp_path: Path) -> None:
+        versions = tmp_path / "versions"
+        venv = tmp_path / "killpy" / ".venv"
+        assert not self._is_critical(versions / "3.12", venv, versions / "3.12.1")

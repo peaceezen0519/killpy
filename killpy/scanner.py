@@ -224,25 +224,30 @@ class Scanner:
     def _mark_system_critical(env: Environment) -> None:
         """Flag an environment as system-critical when it is the currently active env.
 
-        Uses ``sys.prefix`` (the root of the running venv/interpreter) so that only
-        the exact environment killpy itself is running inside is flagged — not every
-        venv that happens to share the same base Python binary.
+        Uses ``sys.prefix`` (the root of the running venv) and ``sys.base_prefix``
+        (the Python installation that venv was made from, e.g. a pyenv version), so
+        that only what killpy itself needs to run is flagged — not every venv that
+        happens to share the same base Python.  The prefix can also be *inside*
+        ``env.path``: a macOS framework build of pyenv keeps it in
+        ``versions/3.12.1/Python.framework/Versions/3.12``.
         """
         try:
-            active_prefix = Path(sys.prefix).resolve()
-            if env.path.resolve() == active_prefix:
-                env.is_system_critical = True
-                return
+            env_path = env.path.resolve()
+            for prefix in (sys.prefix, sys.base_prefix):
+                if Path(prefix).resolve().is_relative_to(env_path):
+                    env.is_system_critical = True
+                    return
         except OSError:
             pass
 
         if env.type == "pyenv":
             global_version_file = _pyenv_root() / "version"
             try:
-                global_version = global_version_file.read_text().strip()
+                # `pyenv global 3.12.1 3.11.4` writes one version per line.
                 # Compare the exact directory name: endswith() would also
                 # match e.g. "my-3.12.1" when the global version is "3.12.1".
-                if global_version and global_version in (env.name, env.path.name):
+                global_versions = global_version_file.read_text().split()
+                if not {env.name, env.path.name}.isdisjoint(global_versions):
                     env.is_system_critical = True
             except OSError:
                 pass
