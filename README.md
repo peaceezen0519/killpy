@@ -1,3 +1,5 @@
+> **This is a copy of [killpy](https://github.com/Tlaloc-Es/killpy) by Tlaloc-Es.** Go there for updates, questions and issues.
+
 <div align="center">
 
 ![Logo](https://raw.githubusercontent.com/Tlaloc-Es/killpy/master/logo.png)
