@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -9,6 +10,8 @@ from decimal import Decimal
 import click
 from rich.console import Console
 
+from killpy.detectors import ALL_DETECTORS
+from killpy.detectors._shared_walk import TYPE_TO_DETECTOR
 from killpy.models import Environment
 
 # Maps user-facing type names (detector names) to the concrete ``Environment.type``
@@ -63,6 +66,43 @@ class SizeParamType(click.ParamType):
 
 
 SIZE = SizeParamType()
+
+# Every value ``--type`` accepts, mapped to the detector that finds it: the
+# detector names and the types that ``killpy list`` prints.
+_DETECTOR_BY_TYPE: dict[str, str] = {
+    **{env_type.lower(): name for env_type, name in TYPE_TO_DETECTOR.items()},
+    **{cls.name: cls.name for cls in ALL_DETECTORS},
+}
+
+
+class EnvTypeParamType(click.ParamType):
+    """An environment type: ``venv``, ``conda`` …, or a type from ``killpy list``."""
+
+    name = "TYPE"
+
+    def convert(self, value, param, ctx):  # type: ignore[no-untyped-def]
+        env_type = value.strip().lower()
+        if env_type in _DETECTOR_BY_TYPE:
+            return env_type
+        names = sorted(cls.name for cls in ALL_DETECTORS)
+        close = difflib.get_close_matches(env_type, _DETECTOR_BY_TYPE, n=1)
+        hint = f" Did you mean {close[0]!r}?" if close else ""
+        self.fail(
+            f"unknown type {value!r}.{hint} Choose from: {', '.join(names)}",
+            param,
+            ctx,
+        )
+
+
+ENV_TYPE = EnvTypeParamType()
+
+# Older than any file: a larger number of days does not fit in a date.
+DAYS = click.IntRange(min=0, max=36_500)
+
+
+def detector_names(types: tuple[str, ...]) -> set[str] | None:
+    """Return the detectors that find *types* (``None`` means all of them)."""
+    return {_DETECTOR_BY_TYPE[t] for t in types} if types else None
 
 
 def partition_in_use(
