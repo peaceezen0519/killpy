@@ -9,6 +9,7 @@ import click
 from packaging.requirements import Requirement
 from packaging.version import InvalidVersion
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from killpy.commands._utils import ENV_TYPE, SIZE, detector_names, filter_envs
@@ -186,21 +187,21 @@ def find_cmd(
     if not matches:
         console.print(
             f"[yellow]No environments found with[/yellow] "
-            f"[bold]{package}[/bold] installed."
+            f"[bold]{escape(package)}[/bold] installed."
         )
         return
 
-    table = Table(title=f"Environments with {package!r}", show_lines=False)
+    table = Table(title=f"Environments with {escape(repr(package))}", show_lines=False)
     table.add_column("Path", style="cyan")
     table.add_column("Type", style="magenta")
     table.add_column("Installed version", style="green")
     table.add_column("Env size", style="yellow", justify="right")
 
     for env, ver in matches:
-        table.add_row(str(env.path), env.type, ver, env.size_human)
+        table.add_row(escape(str(env.path)), env.type, ver, env.size_human)
 
     console.print(table)
     console.print(
         f"\n[bold]{len(matches)}[/bold] environment(s) match "
-        f"[bold cyan]{package}[/bold cyan]."
+        f"[bold cyan]{escape(package)}[/bold cyan]."
     )

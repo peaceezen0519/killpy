@@ -8,6 +8,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.prompt import Confirm
 
@@ -54,7 +55,9 @@ def _run_delete_all(
         f"[bold red]{format_size(total_size)}[/bold red]."
     )
     for env in envs:
-        console.print(f"  [dim]{env.path}[/dim]  [cyan]{env.size_human}[/cyan]")
+        console.print(
+            f"  [dim]{escape(str(env.path))}[/dim]  [cyan]{env.size_human}[/cyan]"
+        )
 
     if not yes:
         if not Confirm.ask(
@@ -79,7 +82,10 @@ def _run_delete_all(
             freed += cleaner.delete(env)
             deleted += 1
         except CleanerError as exc:
-            console.print(f"  [red]✗ Failed to delete:[/red] {env.path}: {exc}")
+            console.print(
+                f"  [red]✗ Failed to delete:[/red] "
+                f"{escape(str(env.path))}: {escape(str(exc))}"
+            )
             errors += 1
 
     console.print(

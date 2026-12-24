@@ -352,7 +352,7 @@ class TableApp(App):
             "type"
         ]
         table.add_row(
-            _shorten_path_for_table(row["path"]),
+            Text(_shorten_path_for_table(row["path"])),
             type_label,
             row["last_modified"],
             row["size"],
@@ -374,7 +374,9 @@ class TableApp(App):
 
         table = self.query_one("#pipx-table", DataTable)
         row = self.pipx_rows[-1]
-        table.add_row(row["package"], row["size"], row["size_human"], row["status"])
+        table.add_row(
+            Text(row["package"]), row["size"], row["size_human"], row["status"]
+        )
 
     def render_venv_table(self) -> None:
         table = self.query_one("#venv-table", DataTable)
@@ -391,7 +393,7 @@ class TableApp(App):
                 "type"
             ]
             table.add_row(
-                _shorten_path_for_table(row["path"]),
+                Text(_shorten_path_for_table(row["path"])),
                 type_label,
                 row["last_modified"],
                 row["size"],
@@ -405,7 +407,9 @@ class TableApp(App):
         table.clear(columns=True)
         table.add_columns(*self.get_headers_for_table("pipx-table"))
         for row in self.pipx_rows:
-            table.add_row(row["package"], row["size"], row["size_human"], row["status"])
+            table.add_row(
+                Text(row["package"]), row["size"], row["size_human"], row["status"]
+            )
 
     # ------------------------------------------------------------------ #
     #  Row resolution helpers (filter-aware)                              #
@@ -635,7 +639,7 @@ class TableApp(App):
         resolved = self._resolve_venv_row(row_index)
         if resolved:
             _, row = resolved
-            selected_path_label.update(f"Selected: {row['path']}")
+            selected_path_label.update(Text(f"Selected: {row['path']}"))
 
     @_is_venv_tab
     def action_confirm_delete(self):
@@ -719,14 +723,14 @@ class TableApp(App):
         # venv tab (delete actions) and the pipx tab (uninstall action).
         if environment.is_system_critical:
             self.query_one("#status-label", Label).update(
-                f"⚠️ Not deleted — currently in use: {environment.path}"
+                Text(f"⚠️ Not deleted — currently in use: {environment.path}")
             )
             return False
         try:
             self.cleaner.delete(environment)
             return True
         except CleanerError as error:
-            self.query_one("#status-label", Label).update(str(error))
+            self.query_one("#status-label", Label).update(Text(str(error)))
             return False
 
     @_is_pipx_tab
@@ -790,7 +794,9 @@ class TableApp(App):
             else:
                 subprocess.Popen(["xdg-open", parent])
         except OSError as exc:
-            self.query_one("#status-label", Label).update(f"Cannot open folder: {exc}")
+            self.query_one("#status-label", Label).update(
+                Text(f"Cannot open folder: {exc}")
+            )
 
     def action_start_search(self) -> None:
         """Show the search/filter input bar and focus it."""

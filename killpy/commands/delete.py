@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.markup import escape
 
 from killpy.cleaner import Cleaner, CleanerError
 from killpy.commands._utils import (
@@ -108,9 +109,10 @@ def delete_cmd(  # noqa: PLR0913
         f"[bold]{format_size(total_bytes)}[/bold] total\n"
     )
     for env in envs:
-        flag = "[dim][dry-run][/dim] " if dry_run else ""
+        flag = "[dim]\\[dry-run][/dim] " if dry_run else ""
         console.print(
-            f"  {flag}[red]{env.type}[/red]  {env.name}  {env.size_human}  {env.path}"
+            f"  {flag}[red]{env.type}[/red]  {escape(env.name)}  {env.size_human}"
+            f"  {escape(str(env.path))}"
         )
 
     if dry_run:
@@ -138,9 +140,11 @@ def delete_cmd(  # noqa: PLR0913
     for env in envs:
         try:
             freed += cleaner.delete(env)
-            console.print(f"  [green]✓[/green] Deleted {env.name} ({env.size_human})")
+            console.print(
+                f"  [green]✓[/green] Deleted {escape(env.name)} ({env.size_human})"
+            )
         except CleanerError as exc:
-            console.print(f"  [red]✗[/red] {env.name}: {exc}")
+            console.print(f"  [red]✗[/red] {escape(env.name)}: {escape(str(exc))}")
             errors += 1
 
     console.print(

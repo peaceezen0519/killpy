@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import click
 from rich.console import Console
+from rich.markup import escape
 
 from killpy.detectors import ALL_DETECTORS
 from killpy.detectors._shared_walk import TYPE_TO_DETECTOR
@@ -123,7 +124,7 @@ def partition_in_use(
         " — pass --force to include them:[/yellow]"
     )
     for env in protected:
-        console.print(f"  [dim]⚠ {env.path}[/dim]")
+        console.print(f"  [dim]⚠ {escape(str(env.path))}[/dim]")
     return [e for e in envs if not e.is_system_critical]
 
 
