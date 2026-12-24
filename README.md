@@ -95,7 +95,7 @@ uvx killpy --path ~
 | `uv` | uv tool environments (`uv tool install`) and uv-managed Pythons | `~/.local/share/uv` |
 | `tox` | tox environments | `.tox/` inside repo |
 | `cache` | `__pycache__`, `.mypy_cache`, `.pytest_cache`, `.ruff_cache`, plus global pip/uv caches when the scanned path contains them | project tree, `~/.cache` |
-| `artifacts` | `dist/`, `build/`, `.egg-info`, `.dist-info` | project root |
+| `artifacts` | `.egg-info`, `.dist-info`, and `dist/`, `build/` next to a `pyproject.toml`, `setup.py` or `setup.cfg` (never when git tracks files in them) | project root |
 
 ______________________________________________________________________
 

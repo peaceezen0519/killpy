@@ -7,6 +7,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from killpy.detectors._build_output import BUILD_DIR_NAMES, is_build_output
 from killpy.detectors.base import (
     ENV_INTERNAL_DIRS,
     VCS_PRUNE_DIRS,
@@ -20,12 +21,11 @@ logger = logging.getLogger(__name__)
 # Environment internals (``ENV_INTERNAL_DIRS``) are not build artifacts: every
 # installed package has a ``site-packages/*.dist-info`` directory whose
 # deletion corrupts the env.  Environments are VenvDetector territory.
-_EXACT_NAMES: frozenset[str] = frozenset({"dist", "build"})
 _SUFFIXES: tuple[str, ...] = (".egg-info", ".dist-info")
 
 
 def _is_artifact_dir(name: str) -> bool:
-    if name in _EXACT_NAMES:
+    if name in BUILD_DIR_NAMES:
         return True
     return any(name.endswith(s) for s in _SUFFIXES)
 
@@ -34,7 +34,9 @@ class ArtifactsDetector(AbstractDetector):
     """Detects Python build artifact directories.
 
     Finds ``dist/``, ``build/``, ``*.egg-info/``, and ``*.dist-info/``
-    directories under the scan root.  Virtual environments (``.venv``,
+    directories under the scan root.  ``dist/`` and ``build/`` only count when
+    they are the output of a Python project (see
+    :mod:`killpy.detectors._build_output`).  Virtual environments (``.venv``,
     any directory containing ``pyvenv.cfg``) and ``site-packages`` trees
     are skipped: their ``*.dist-info`` entries are package metadata, not
     build output.
@@ -58,6 +60,10 @@ class ArtifactsDetector(AbstractDetector):
                     continue
                 if _is_artifact_dir(d):
                     artifact_path = Path(current_root) / d
+                    if d in BUILD_DIR_NAMES and not is_build_output(
+                        artifact_path, files
+                    ):
+                        continue  # not Python build output: look inside instead
                     try:
                         stat = artifact_path.stat()
                         size = get_total_size(artifact_path)
