@@ -8,6 +8,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from killpy.commands._utils import SIZE, filter_envs
@@ -160,7 +161,7 @@ def _output_rich(
     console.print()
     console.rule("[bold cyan]Environment Health Report[/bold cyan]")
     console.print(
-        f"\nScanned: [bold]{path}[/bold]\n"
+        f"\nScanned: [bold]{escape(str(path))}[/bold]\n"
         f"Environments found: [bold]{len(scored_envs)}[/bold]  |  "
         f"Total size: [bold]{format_size(total_size)}[/bold]  |  "
         f"Estimated wasted: [bold red]{format_size(wasted)}[/bold red]\n"
@@ -215,7 +216,7 @@ def _output_rich(
             category_str = cat.category if cat else "—"
             style = _CATEGORY_STYLE.get(category_str, "")
             table.add_row(
-                str(se.env.path),
+                escape(str(se.env.path)),
                 se.env.size_human,
                 str(age_days),
                 f"{se.score:.2f}",
@@ -283,11 +284,11 @@ def _print_category_table(
         suggestion = suggestion_by_path.get(se.env.path)
         reason = "; ".join(suggestion.reasons) if suggestion else ""
         table.add_row(
-            str(se.env.path),
+            escape(str(se.env.path)),
             se.env.size_human,
             str(age_days),
             f"{se.score:.2f}",
-            reason,
+            escape(reason),
         )
 
     console.print(table)

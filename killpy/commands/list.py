@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from killpy.commands._utils import (
@@ -76,10 +77,10 @@ def _print_table(envs: list, console: Console) -> None:
     for env in envs:
         table.add_row(
             env.type,
-            env.name,
+            escape(env.name),
             env.last_modified_str,
             env.size_human,
-            str(env.path),
+            escape(str(env.path)),
         )
 
     console.print(table)
