@@ -14,6 +14,7 @@ def _make_tree(root: Path) -> None:
     (proj / ".venv" / "pyvenv.cfg").write_text("home = /usr/bin\n")
     (proj / ".venv" / "lib" / "site-packages").mkdir(parents=True)
     (proj / "__pycache__").mkdir()
+    (proj / "pyproject.toml").touch()
     (proj / "build").mkdir()
     (proj / ".tox").mkdir()
 

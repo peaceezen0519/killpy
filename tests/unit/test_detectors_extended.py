@@ -528,6 +528,7 @@ class TestArtifactsDetector:
         assert ArtifactsDetector().can_handle() is True
 
     def test_finds_dist_and_build(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").touch()
         (tmp_path / "dist").mkdir()
         (tmp_path / "build").mkdir()
         envs = ArtifactsDetector().detect(tmp_path)
@@ -554,6 +555,7 @@ class TestArtifactsDetector:
         assert envs == []
 
     def test_does_not_recurse_inside_artifact(self, tmp_path: Path) -> None:
+        (tmp_path / "pyproject.toml").touch()
         outer = tmp_path / "dist"
         outer.mkdir()
         (outer / "build").mkdir()  # nested — should not be double-counted
@@ -574,6 +576,7 @@ class TestArtifactsDetector:
         site_packages.mkdir(parents=True)
         (tmp_path / ".venv" / "pyvenv.cfg").write_text("home = /usr/bin\n")
         (site_packages / "mypkg-1.0.dist-info").mkdir()
+        (tmp_path / "pyproject.toml").touch()
         (tmp_path / "dist").mkdir()
 
         envs = ArtifactsDetector().detect(tmp_path)

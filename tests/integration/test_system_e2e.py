@@ -72,6 +72,7 @@ def real_tree(tmp_path: Path) -> Path:
         cache = proj / name
         cache.mkdir()
         (cache / "CACHEDIR.TAG").write_text("Signature: killpy-test\n")
+    (proj / "pyproject.toml").touch()
     for name in ("build", "dist"):
         artifact = proj / name
         artifact.mkdir()

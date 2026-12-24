@@ -23,6 +23,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from killpy.detectors._build_output import BUILD_DIR_NAMES, is_build_output
 from killpy.detectors.base import VCS_PRUNE_DIRS
 from killpy.files import get_total_size
 from killpy.models import Environment
@@ -30,7 +31,6 @@ from killpy.models import Environment
 logger = logging.getLogger(__name__)
 
 _CACHE_DIRS = frozenset({"__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache"})
-_ARTIFACT_EXACT = frozenset({"dist", "build"})
 _ARTIFACT_SUFFIXES = (".egg-info", ".dist-info")
 
 #: Map every ``Environment.type`` the shared walk (and the cache global scan)
@@ -56,7 +56,7 @@ def _classify(basename: str, filenames: list[str]) -> tuple[str, str] | None:
         return ("venv", ".venv" if basename == ".venv" else "pyvenv.cfg")
     if basename in _CACHE_DIRS:
         return ("cache", basename)
-    if basename in _ARTIFACT_EXACT or any(
+    if basename in BUILD_DIR_NAMES or any(
         basename.endswith(suffix) for suffix in _ARTIFACT_SUFFIXES
     ):
         return ("artifacts", "artifacts")
@@ -89,11 +89,24 @@ def walk_environments(root: Path, active: set[str]) -> list[Environment]:
     never descended into.
     """
     envs: list[Environment] = []
+    # File names of the folders that have a ``build``/``dist`` child.
+    files_by_dir: dict[Path, list[str]] = {}
     for current, dirnames, filenames in os.walk(root, topdown=True):
         dirnames[:] = [d for d in dirnames if d not in VCS_PRUNE_DIRS]
         current_path = Path(current)
+        if not BUILD_DIR_NAMES.isdisjoint(dirnames):
+            files_by_dir[current_path] = filenames
         if current_path != root:
             match = _classify(current_path.name, filenames)
+            if (
+                match is not None
+                and match[0] == "artifacts"
+                and current_path.name in BUILD_DIR_NAMES
+                and not is_build_output(
+                    current_path, files_by_dir.get(current_path.parent, ())
+                )
+            ):
+                match = None  # e.g. a JavaScript build, or source code
             if match is not None:
                 detector_name, env_type = match
                 if detector_name in active:
