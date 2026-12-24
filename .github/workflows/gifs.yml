@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   record:
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'Tlaloc-Es/killpy'
     runs-on: ubuntu-latest
     name: Record GIFs with vhs
     steps:
